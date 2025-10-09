@@ -1,0 +1,93 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Role-based access control for users of the platform
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  HR
+  FINANCE
+  MANAGER
+  EXECUTIVE
+  EMPLOYEE
+  CLIENT
+}
+
+/// Employment status of a person record
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// Employment engagement type
+enum EmploymentType {
+  EMPLOYEE
+  CONTRACTOR
+}
+
+/// Payroll frequency
+enum PayFrequency {
+  WEEKLY
+  SEMI_MONTHLY
+  MONTHLY
+  CUSTOM
+}
+
+model Company {
+  id        String    @id @default(cuid())
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  users     User[]
+  employees Employee[]
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String
+  passwordHash      String
+  role              Role      @default(CLIENT)
+  isApproved        Boolean   @default(false)
+  preferredLanguage String    @default("en")
+  companyName       String
+
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Employee {
+  id                   String            @id @default(cuid())
+  employmentId         String            @unique
+  firstName            String
+  lastName             String
+  country              String
+  salaryMonthlyCents   Int
+  status               EmploymentStatus  @default(ACTIVE)
+  department           String?
+  title                String?
+  payFrequency         PayFrequency      @default(MONTHLY)
+  employmentType       EmploymentType    @default(EMPLOYEE)
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([companyId, status])
+  @@index([companyId, employmentType])
+}
